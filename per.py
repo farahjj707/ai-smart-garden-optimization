@@ -5,89 +5,8 @@ import random
 from SAgui import open_garden 
 
 
-def step(x):
-    return 1 if x >= 0 else 0
-
-
-def load_excel(file_path):
-    wb = load_workbook(file_path)
-    sheet = wb.active
-
-    data = []
-
-    for row in sheet.iter_rows(values_only=True):
-        if row[0] is None:
-            continue
-        data.append(list(row))
-
-    try:
-        float(data[0][0])
-    except:
-        data = data[1:]
-
-    return data
-
-
-class Perceptron:
-    def __init__(self):
-        self.w = [random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1)]
-        self.threshold = .9
-        self.alpha = 0.05
-        self.loss_curve = []
-        self.acc_curve = []   
-
-    def train(self, data, target_acc, max_epochs):
-
-        random.shuffle(data)
-        split = int(len(data) * 0.7)
-
-        train_data = data[:split]
-        test_data = data[split:]
-
-        for epoch in range(max_epochs):
-
-            sse = 0
-            correct = 0
-
-            for x1, x2, x3, yd in train_data:
-
-                x = x1*self.w[0] + x2*self.w[1] + x3*self.w[2] + self.threshold
-                ya = step(x)
-                e = yd - ya
-                self.w[0] += self.alpha * e * x1
-                self.w[1] += self.alpha * e * x2
-                self.w[2] += self.alpha * e * x3
-                sse += e**2
-                if ya == yd:
-                    correct += 1
-
-            acc = correct / len(train_data)
-            self.loss_curve.append(sse)
-            self.acc_curve.append(acc)  
-
-            if acc >= target_acc:
-                break
-
-        test_sse = 0
-
-        for x1, x2, x3, yd in test_data:
-
-            x = x1*self.w[0] + x2*self.w[1] + x3*self.w[2] + self.threshold
-            ya = step(x)
-
-            e = yd - ya
-            test_sse += e**2
-
-        return {
-            "train_loss": self.loss_curve[-1],
-            "test_loss": test_sse,
-            "epochs": len(self.loss_curve)
-        }
-
-    def predict(self, x1, x2, x3):
-        x = x1*self.w[0] + x2*self.w[1] + x3*self.w[2] + self.threshold
-        return step(x)
-
+from perceptron import Perceptron, load_excel
+from tkinter import messagebox
 
 model = None
 
@@ -102,13 +21,18 @@ def learn():
 
     file_path = file_label.cget("text")
 
-    data = load_excel(file_path)
-
-    acc = float(acc_entry.get()) / 100
-    epochs = int(epoch_entry.get())
-
-    model = Perceptron()
-    result = model.train(data, acc, epochs)
+    try:
+        data = load_excel(file_path)
+        acc = float(acc_entry.get()) / 100
+        epochs = int(epoch_entry.get())
+        candidate = Perceptron()
+        result = candidate.train(data, acc, epochs)
+    except Exception as exc:
+        messagebox.showerror("Training failed", str(exc))
+        return
+    model = candidate
+    predict_btn.config(state="disabled")
+    next_btn.config(state="disabled")
 
     train_loss.set(result["train_loss"])
     test_loss.set(result["test_loss"])
@@ -124,15 +48,22 @@ def learn():
 
 
 def accept():
+    if model is None:
+        status.set("Train the model first!")
+        return
     status.set("Model accepted You can predict now")
     predict_btn.config(state="normal")
     next_btn.config(state="normal")
 
 
 def predict():
-    x1 = int(e1.get())
-    x2 = int(e2.get())
-    x3 = int(e3.get())
+    if model is None:
+        return
+    try:
+        x1, x2, x3 = (float(entry.get()) for entry in (e1, e2, e3))
+    except ValueError:
+        messagebox.showerror("Invalid input", "Enter numeric feature values.")
+        return
 
     res = model.predict(x1, x2, x3)
 
@@ -160,7 +91,7 @@ def draw_curve():
     if len(curve) < 2:
         return
 
-    max_v = max(curve)
+    max_v = max(max(curve), 1e-12)
 
     w = 500
     h = 200
@@ -272,13 +203,13 @@ tk.Label(right, text="Plant Type").pack()
 e3 = tk.Entry(right)
 e3.pack()
 
-predict_btn = tk.Button(right, text="PREDICT", command=predict, state="normal")
+predict_btn = tk.Button(right, text="PREDICT", command=predict, state="disabled")
 predict_btn.pack(pady=10)
 
 output = tk.StringVar()
 tk.Label(right, textvariable=output, font=("Arial", 14)).pack()
 
-next_btn = tk.Button(right, text="NEXT", command=next_step)
+next_btn = tk.Button(right, text="NEXT", command=next_step, state="disabled")
 next_btn.pack(pady=10)
 
 graph_mode = tk.StringVar(value="loss")
@@ -294,4 +225,3 @@ canvas.pack(fill="both", expand=True)
 canvas.bind("<Motion>", on_mouse_move)
 
 root.mainloop()
-

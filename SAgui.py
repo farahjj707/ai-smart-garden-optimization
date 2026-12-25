@@ -163,13 +163,17 @@ def open_garden(perceptron):
          log.insert(tk.END, "Invalid inputs\n")
          return
      
-     if num > len(plants):
-           log.insert(tk.END, "k is larger than number of plants\n")
+     if num < 1 or num > len(plants):
+           log.insert(tk.END, "Choose between 1 and the number of plants\n")
            return
               
      start = random.sample(plants, num)
 
-     best, cost, hist = SA(start, plants, temp, cool)
+     try:
+         best, cost, hist = SA(start, plants, temp, cool)
+     except ValueError as exc:
+         log.insert(tk.END, str(exc) + "\n")
+         return
          
     
      

@@ -62,3 +62,18 @@ Provide an Excel dataset containing three numerical input features and a binary 
 ## Project Purpose
 
 This educational project demonstrates how machine learning and optimization algorithms can be combined to simulate intelligent irrigation planning and efficient resource management.
+
+## Application workflow
+
+![Smart garden architecture](docs/architecture.svg)
+
+## Reproducible demo and tests
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/create_demo_dataset.py
+python -m unittest discover -s tests -v
+python per.py
+```
+
+Select the generated `demo_plants.xlsx` in the application. Its labels follow a synthetic educational rule and are not agricultural advice. CI runs the model tests headlessly (including invalid datasets and single-plant routes). The GUI requires Python with Tkinter and a desktop display.
