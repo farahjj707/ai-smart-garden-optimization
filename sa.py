@@ -1,4 +1,3 @@
-
 import math 
 import random 
 
@@ -47,8 +46,10 @@ def calcCost(chosen,allPlant) : #chosen is the sequnce of plsnt that the user ch
 def choosing(current,allPlant):
 
     newSuccessor = current.copy()
+    if not newSuccessor:
+        return newSuccessor
 
-    method = random.choice(["replace", "swaping","rotate"])
+    method = random.choice(["replace", "swaping","rotate"]) if len(newSuccessor) >= 2 else "replace"
 
     if method == "swaping":
         i,j = random.sample(range(len(newSuccessor)),2)
@@ -71,7 +72,7 @@ def choosing(current,allPlant):
     elif method == "rotate":
 
         i,j = sorted(random.sample(range(len(newSuccessor)),2))
-        newSuccessor[i:j] = reversed(newSuccessor[i:j])
+        newSuccessor[i:j+1] = reversed(newSuccessor[i:j+1])
 
     return newSuccessor    
 
@@ -102,6 +103,10 @@ def SA(chosen , allPlant , maxTemp , coolingRate):
 
     # min Temp is 2 
 
+    if not chosen or len(chosen) > len(allPlant):
+        raise ValueError("Select at least one available plant.")
+    if not math.isfinite(maxTemp) or maxTemp <= 2 or not 0 < coolingRate < 1:
+        raise ValueError("Initial temperature must exceed 2 and cooling must be between 0 and 1.")
     Xcurr = chosen.copy()
     Xbest = Xcurr.copy()
 
@@ -160,27 +165,4 @@ def SA(chosen , allPlant , maxTemp , coolingRate):
 
         currTemp = currTemp * coolingRate
 
-    return Xbest , bestCost , history 
-
-        
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    return Xbest , bestCost , history
